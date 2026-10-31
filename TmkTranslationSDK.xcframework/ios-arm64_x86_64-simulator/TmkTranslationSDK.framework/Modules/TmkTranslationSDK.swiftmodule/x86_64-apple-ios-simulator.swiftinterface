@@ -178,6 +178,10 @@ extension TmkTranslationSDK {
 }
 extension TmkTranslationSDK {
   #if compiler(>=5.3) && $NonescapableTypes
+  @discardableResult
+  final public func createDiagnosisSnapshot(_ completion: @escaping (Swift.Result<Foundation.URL, TmkTranslationError>) -> Swift.Void) -> (any TmkSDKCancellable)?
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
   final public func getDiagnosisDirectoryURL() -> Foundation.URL?
   #endif
   #if compiler(>=5.3) && $NonescapableTypes
@@ -552,8 +556,16 @@ public struct TmkDiagnosisConfig : Swift.Equatable, Swift.Sendable {
   public let level: TmkDiagnosisLevel
   public let rootDirectory: Foundation.URL?
   public let audioCaptureEnabled: Swift.Bool
+  public let maxTotalSizeMB: Swift.Int64
+  public let maxSessionCount: Swift.Int?
   #if compiler(>=5.3) && $NonescapableTypes
   public init(enabled: Swift.Bool = true, level: TmkDiagnosisLevel = .essential, rootDirectory: Foundation.URL? = nil, audioCaptureEnabled: Swift.Bool = false)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(enabled: Swift.Bool = true, level: TmkDiagnosisLevel = .essential, rootDirectory: Foundation.URL? = nil, audioCaptureEnabled: Swift.Bool = false, maxTotalSizeMB: Swift.Int64)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(enabled: Swift.Bool = true, level: TmkDiagnosisLevel = .essential, rootDirectory: Foundation.URL? = nil, audioCaptureEnabled: Swift.Bool = false, maxTotalSizeMB: Swift.Int64 = 500, maxSessionCount: Swift.Int?)
   #endif
   public static func == (a: TmkDiagnosisConfig, b: TmkDiagnosisConfig) -> Swift.Bool
 }

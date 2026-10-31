@@ -443,7 +443,7 @@ public final class Builder {
 
 #### setDiagnosisConfig\(\_:\)
 
-- 设置诊断开关、等级、目录和音频采集配置。
+- 设置诊断开关、等级、目录、音频采集、总容量和对话日志保留次数。
 
 #### setNetworkEnvironment\(\_:\)
 
@@ -2642,6 +2642,29 @@ public protocol TmkOfflineModelDownloadListener: AnyObject {
 ---
 
 ## 诊断能力
+
+### 容量与对话日志保留
+
+通过 `TmkDiagnosisConfig` 配置诊断日志容量和完整对话日志的保留次数。这两个参数仅在调用 `sdkInit` 时生效。
+
+|参数|说明|
+|---|---|
+|`maxTotalSizeMB`|诊断日志的容量预算，单位为 MiB（1 MiB = 1024 × 1024 字节），默认 `500`。传入非正数时使用默认值。|
+|`maxSessionCount`|完整对话日志最多保留次数。传入 `nil` 或非法值时，按日志等级使用默认值：`.essential` 为 10、`.diagnostic` 为 50、`.trace` 为 200。|
+
+容量用于清理和写入准入；活动、导出保护及 Agora 等不可删除文件可能使实际占用超过预算。容量压力也可能使实际保留的对话少于 `maxSessionCount`。
+
+```swift
+let diagnosisConfig = TmkDiagnosisConfig(
+    enabled: true,
+    maxTotalSizeMB: 500,
+    maxSessionCount: 10
+)
+
+let globalConfig = TmkTranslationGlobalConfig.Builder()
+    .setDiagnosisConfig(diagnosisConfig)
+    .build()
+```
 
 ### 14\.1 getDiagnosisDirectoryURL\(\)
 
