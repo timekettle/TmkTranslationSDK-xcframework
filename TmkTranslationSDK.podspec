@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
-  version = '1.3.7-beta.2'
-  tag = 'v1.3.7-beta.2'
+  version = '1.3.7'
+  tag = 'v1.3.7'
 
   s.name             = 'TmkTranslationSDK'
   s.version          = version
