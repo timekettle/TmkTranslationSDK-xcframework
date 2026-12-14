@@ -110,13 +110,22 @@ TmkTranslationSDK 用于将业务侧采集的 PCM 音频接入翻译能力，并
 
 #### 2\.3\.1 推荐使用 CocoaPods
 
-```Plain Text
-pod 'TmkTranslationSDK', '1.3.6'
+CocoaPods Trunk 已于 2026-12-02 转为只读。新版本通过 Timekettle 官方公开 Spec 源分发，接入无需凭据。后续将支持 Swift Package Manager（SPM）。
+
+在项目的 `Podfile` 中声明官方 Spec 源和 CocoaPods CDN。SDK 来自官方 Spec 源，其他公开依赖可由 CDN 解析。
+
+```ruby
+source 'https://github.com/timekettle/TmkTranslationSDK-iOS.git'
+source 'https://cdn.cocoapods.org/'
+
+platform :ios, '15.0'
+
+target 'YourApp' do
+  pod 'TmkTranslationSDK'
+end
 ```
 
-使用pod install \-\-repo\-update安装SDK，并且需要在**Build Setting**中设置 **User Script sandboxing** 为 **NO**；
-
-如具体发布版本与本文不一致，请以发布说明为准。
+执行 `pod install --repo-update` 安装 SDK，并在 Xcode 的 **Build Settings** 中将 **User Script Sandboxing** 设为 **NO**。需要固定 SDK 版本时，在 `pod` 声明中指定发布说明中的版本。
 
 
 
@@ -395,6 +404,7 @@ public final class Builder {
                                      installId: String? = nil) -> Builder
     public func setDiagnosisConsoleEnabled(_ isEnabled: Bool) -> Builder
     public func setDiagnosisConfig(_ config: TmkDiagnosisConfig) -> Builder
+    public func setDeviceModel(_ deviceModel: String?) -> Builder
     public func setNetworkEnvironment(_ environment: TmkTranslationNetworkEnvironment) -> Builder
     public func setNetworkBaseURL(_ url: URL) -> Builder
     public func setNetworkBaseURL(_ urlString: String) -> Builder
@@ -444,6 +454,12 @@ public final class Builder {
 #### setDiagnosisConfig\(\_:\)
 
 - 设置诊断开关、等级、目录、音频采集、总容量和对话日志保留次数。
+
+#### setDeviceModel(_:)
+
+- 设置频道和房间业务请求的设备型号标识。构建后可通过 `deviceModel` 读取。
+- 去除首尾 ASCII 空白后仅接受 ASCII 字母、数字、点、下划线和连字符。空值或非法值统一使用 `TmkTranslationGlobalConfig.defaultDeviceModel`（`"saas"`），适用于所有网络环境。
+- Demo 与自动化测试可显式传入 `TmkTranslationGlobalConfig.testDeviceModel`（`"saas-test"`）标记流量。
 
 #### setNetworkEnvironment\(\_:\)
 
@@ -1897,6 +1913,9 @@ public protocol TmkTranslationListener: AnyObject {
 - 默认实现会由 onError\(\_:\) 自动桥接。
 
 ### onEvent\(name:args:\)
+
+SDK 托管 VAD 在 Listen/1v1 通过 `vad_state_changed` 通知语音起止。args 为字典，`segmentId` 标识本地语段，`channel` 为输入路 1 或 2，`state` 为 start 或 end，`timeMs` 为单调毫秒时间，`reason` 指明自然边界、取消或输入缺口。start 时间已补偿 240ms。宿主可按语段更新 UI，SDK 内部独立完成 trace 统计。
+
 
 - 通用事件回调。
 

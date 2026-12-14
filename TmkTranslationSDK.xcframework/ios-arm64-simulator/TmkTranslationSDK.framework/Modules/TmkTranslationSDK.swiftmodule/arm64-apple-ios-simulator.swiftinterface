@@ -219,6 +219,15 @@ extension TmkTranslationSDK {
   final public func isTtsDataReady(modelRootDirectory: Swift.String? = nil) -> Swift.Bool
   #endif
 }
+extension TmkTranslationSDK {
+  final public func verifyAuth(_ mode: TmkAuthVerifyMode, scope: TmkOfflineCapabilityScope, _ callback: @escaping AuthCallback)
+  #if compiler(>=5.3) && $NonescapableTypes
+  final public func getOfflineModelPackageInfos(scope: TmkOfflineCapabilityScope, modelRootDirectory: Swift.String? = nil) throws -> [TmkOfflineModelPackageInfo]
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  final public func downloadOfflineModels(scope: TmkOfflineCapabilityScope, modelRootDirectory: Swift.String? = nil, listener: (any TmkOfflineModelDownloadListener)?)
+  #endif
+}
 public enum TmkTranslationMessageTunnel : Swift.String, Swift.Equatable {
   case rtm
   case rtc
@@ -316,6 +325,7 @@ public enum TmkSDKErrorCode : Swift.Int, Swift.CaseIterable, Swift.Sendable {
   case bufferOverflow
   case threadInterrupted
   case offlineModelNotReady
+  case mtInputTooLong
   case unknownError
   case deviceKeyReadFailed
   case deviceKeyCreationFailed
@@ -459,6 +469,8 @@ public enum TmkTTSAudioCallbackThread : Swift.Equatable {
   }
 }
 @_hasMissingDesignatedInitializers final public class TmkTranslationChannelConfig {
+  final public let atomicConfig: TmkAtomicConfig?
+  final public let atomicExecutionContext: (any TmkAtomicExecutionContext)?
   @available(*, deprecated, message: "Use sampleRate instead.")
   final public let pcmSampleRate: Swift.Int
   @available(*, deprecated, message: "Use channelNum instead.")
@@ -481,6 +493,8 @@ public enum TmkTTSAudioCallbackThread : Swift.Equatable {
     get
   }
   final public class Builder {
+    final public func setAtomicConfig(_ config: TmkAtomicConfig) -> TmkTranslationChannelConfig.Builder
+    final public func setAtomicExecutionContext(_ context: any TmkAtomicExecutionContext) -> TmkTranslationChannelConfig.Builder
     public init()
     final public func setRoom(_ room: TmkTranslationRoom) -> TmkTranslationChannelConfig.Builder
     final public func setMode(_ mode: TranslationMode) -> TmkTranslationChannelConfig.Builder
@@ -570,6 +584,9 @@ public struct TmkDiagnosisConfig : Swift.Equatable, Swift.Sendable {
   public static func == (a: TmkDiagnosisConfig, b: TmkDiagnosisConfig) -> Swift.Bool
 }
 @_hasMissingDesignatedInitializers final public class TmkTranslationGlobalConfig {
+  public static let defaultDeviceModel: Swift.String
+  public static let testDeviceModel: Swift.String
+  final public let deviceModel: Swift.String
   final public var diagnosisConsoleEnabled: Swift.Bool {
     get
   }
@@ -589,6 +606,9 @@ public struct TmkDiagnosisConfig : Swift.Equatable, Swift.Sendable {
     final public func setDiagnosisEncryptionEnabled(_ isEnabled: Swift.Bool) -> TmkTranslationGlobalConfig.Builder
     #if compiler(>=5.3) && $NonescapableTypes
     final public func setDiagnosisPublicKey(_ publicKey: Swift.String?) -> TmkTranslationGlobalConfig.Builder
+    #endif
+    #if compiler(>=5.3) && $NonescapableTypes
+    final public func setDeviceModel(_ deviceModel: Swift.String?) -> TmkTranslationGlobalConfig.Builder
     #endif
     final public func setNetworkEnvironment(_ environment: TmkTranslationNetworkEnvironment) -> TmkTranslationGlobalConfig.Builder
     final public func setNetworkBaseURL(_ url: Foundation.URL) -> TmkTranslationGlobalConfig.Builder
@@ -615,6 +635,7 @@ public enum EngineType {
   }
 }
 public enum Scenario {
+  case atomic
   case presentation
   case listen
   case oneToOne
@@ -736,6 +757,12 @@ public struct TmkSpeaker : Swift.Equatable, Swift.Sendable {
   @discardableResult
   final public func updateTranslateEngine(_ translateEngine: TmkOnlineTranslateEngine = .automatic, completion: @escaping (Swift.Result<Swift.Void, TmkTranslationError>) -> Swift.Void) -> (any TmkSDKCancellable)?
   #endif
+  final public func createAsr(code: Swift.String) throws -> any TmkAtomicAsr
+  final public func createMt(sourceCode: Swift.String, targetCode: Swift.String) throws -> any TmkAtomicMt
+  final public func createTts(code: Swift.String) throws -> any TmkAtomicTts
+  final public func destroyAsr(code: Swift.String)
+  final public func destroyMt(sourceCode: Swift.String, targetCode: Swift.String)
+  final public func destroyTts(code: Swift.String)
   @objc deinit
 }
 public enum TmkTranslatedAudioRoute : Swift.String, Swift.Sendable {
@@ -906,6 +933,86 @@ public enum TmkOnlineRecognizeEngine : Swift.Equatable, Swift.Sendable, Swift.Ca
     get
   }
 }
+public enum TmkAtomicMode {
+  case asr, mt, tts, all
+  public static func == (a: TmkAtomicMode, b: TmkAtomicMode) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+public enum AtomicExecutionOwner {
+  case nativeCreation, asr, mt, tts
+  public static func == (a: AtomicExecutionOwner, b: AtomicExecutionOwner) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+public protocol TmkAtomicExecutionContext : AnyObject {
+  func execute(owner: AtomicExecutionOwner, work: @escaping () -> Swift.Void) throws
+}
+public protocol TmkAtomicRequest : TmkSDKCancellable {
+  var requestId: Swift.String { get }
+}
+public protocol TmkRecognitionCallback : AnyObject {
+  func onReady(requestId: Swift.String)
+  func onError(requestId: Swift.String, code: Swift.Int, message: Swift.String)
+}
+public protocol TmkAtomicAsr : AnyObject {
+  func startRecognition(callback: any TmkRecognitionCallback) -> any TmkAtomicRequest
+  func pushStreamAudioData(requestId: Swift.String, pcm: Foundation.Data) -> Swift.Bool
+  #if compiler(>=5.3) && $NonescapableTypes
+  func stopRecognition(requestId: Swift.String, completion: ((Swift.Result<Swift.Void, TmkTranslationError>) -> Swift.Void)?)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  func cancelRecognition(requestId: Swift.String, completion: ((Swift.Result<Swift.Void, TmkTranslationError>) -> Swift.Void)?)
+  #endif
+}
+extension TmkAtomicAsr {
+  public func stopRecognition(requestId: Swift.String)
+  public func cancelRecognition(requestId: Swift.String)
+}
+public protocol TmkAtomicMt : AnyObject {
+  func translateText(text: Swift.String) -> any TmkAtomicRequest
+}
+public enum TmkAtomicMtLimits {
+  public static let cjkMaxInputCharacters: Swift.Int
+  public static let latinMaxInputCharacters: Swift.Int
+  #if compiler(>=5.3) && $NonescapableTypes
+  public static func maxInputCharacters(for sourceLanguage: Swift.String) -> Swift.Int?
+  #endif
+}
+public protocol TmkAtomicTts : AnyObject {
+  func startSynthesize(text: Swift.String, speakerId: Swift.Int, speed: Swift.Float, stream: Swift.Bool) -> any TmkAtomicRequest
+  #if compiler(>=5.3) && $NonescapableTypes
+  func stopSynthesize(requestId: Swift.String, completion: ((Swift.Result<Swift.Void, TmkTranslationError>) -> Swift.Void)?)
+  #endif
+}
+extension TmkAtomicTts {
+  public func startSynthesize(text: Swift.String, speakerId: Swift.Int = -1, speed: Swift.Float = 1, stream: Swift.Bool = true) -> any TmkAtomicRequest
+  public func stopSynthesize(requestId: Swift.String)
+}
+public struct TmkOfflineLanguagePair : Swift.Hashable {
+  public let sourceCode: Swift.String
+  public let targetCode: Swift.String
+  public init(sourceCode: Swift.String, targetCode: Swift.String)
+  public static func == (a: TmkOfflineLanguagePair, b: TmkOfflineLanguagePair) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+public struct TmkOfflineCapabilityScope {
+  public let asrCodes: Swift.Set<Swift.String>
+  public let mtPairs: Swift.Set<TmkOfflineLanguagePair>
+  public let ttsCodes: Swift.Set<Swift.String>
+  public init(asrCodes: Swift.Set<Swift.String> = [], mtPairs: Swift.Set<TmkOfflineLanguagePair> = [], ttsCodes: Swift.Set<Swift.String> = [])
+}
+public struct TmkAtomicConfig {
+  public let mode: TmkAtomicMode
+  public init(mode: TmkAtomicMode)
+}
 extension TmkTranslationChannelState : Swift.Hashable {}
 extension TmkTranslationChannelState : Swift.RawRepresentable {}
 extension TmkTranslationChannelStateReason : Swift.Hashable {}
@@ -954,3 +1061,7 @@ extension TmkDialogConversationAudioMode : Swift.Hashable {}
 extension TmkDialogConversationAudioMode : Swift.RawRepresentable {}
 extension TmkSensitiveWordRedactionOption : Swift.Hashable {}
 extension TmkOnlineRecognizeEngine : Swift.Hashable {}
+extension TmkAtomicMode : Swift.Equatable {}
+extension TmkAtomicMode : Swift.Hashable {}
+extension AtomicExecutionOwner : Swift.Equatable {}
+extension AtomicExecutionOwner : Swift.Hashable {}

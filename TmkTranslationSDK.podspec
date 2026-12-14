@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
-  version = '1.3.7'
-  tag = 'v1.3.7'
+  version = '1.4.1'
+  tag = 'v1.4.1'
 
   s.name             = 'TmkTranslationSDK'
   s.version          = version
@@ -19,4 +19,11 @@ Pod::Spec.new do |s|
 
   s.dependency       'AgoraAudio_Special_iOS', '~> 4.5.2.4'
   s.dependency       'AgoraRtm/RtmKit', '2.2.6'
+
+  s.pod_target_xcconfig = {
+    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64'
+  }
+  s.user_target_xcconfig = {
+    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'x86_64'
+  }
 end
